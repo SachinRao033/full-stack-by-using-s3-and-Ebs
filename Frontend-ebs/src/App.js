@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./App.css";
 
-const API = "${process.env.REACT_APP_API_URL}/api/contacts";
-
-
+const API = `${process.env.REACT_APP_API_URL}/api/contacts`;
 
 function App() {
   const [contacts, setContacts] = useState([]);
@@ -15,11 +13,18 @@ function App() {
   const [email, setEmail] = useState("");
   const [search, setSearch] = useState("");
 
+  console.log("API URL:", API);
+
   const loadContacts = async () => {
     try {
       setLoading(true);
 
       const response = await fetch(API);
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch contacts");
+      }
+
       const data = await response.json();
 
       setContacts(data);
@@ -72,7 +77,7 @@ function App() {
       setPhone("");
       setEmail("");
 
-      loadContacts();
+      await loadContacts();
     } catch (error) {
       console.error(error);
       alert("Failed to add contact");
@@ -80,18 +85,20 @@ function App() {
   };
 
   const deleteContact = async (id) => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this contact?"
-    );
-
-    if (!confirmDelete) return;
+    if (!window.confirm("Delete this contact?")) {
+      return;
+    }
 
     try {
-      await fetch(`${API}/${id}`, {
+      const response = await fetch(`${API}/${id}`, {
         method: "DELETE"
       });
 
-      loadContacts();
+      if (!response.ok) {
+        throw new Error("Failed to delete contact");
+      }
+
+      await loadContacts();
     } catch (error) {
       console.error(error);
       alert("Failed to delete contact");
@@ -128,7 +135,9 @@ function App() {
           onChange={(e) => setEmail(e.target.value)}
         />
 
-        <button type="submit">Add Contact</button>
+        <button type="submit">
+          Add Contact
+        </button>
       </form>
 
       <input
@@ -145,7 +154,6 @@ function App() {
         <table>
           <thead>
             <tr>
-              <th>ID</th>
               <th>Name</th>
               <th>Phone</th>
               <th>Email</th>
@@ -156,12 +164,11 @@ function App() {
           <tbody>
             {filteredContacts.length === 0 ? (
               <tr>
-                <td colSpan="5">No Contacts Found</td>
+                <td colSpan="4">No Contacts Found</td>
               </tr>
             ) : (
               filteredContacts.map((contact) => (
                 <tr key={contact.id}>
-                  <td>{contact.id}</td>
                   <td>{contact.name}</td>
                   <td>{contact.phone}</td>
                   <td>{contact.email}</td>
